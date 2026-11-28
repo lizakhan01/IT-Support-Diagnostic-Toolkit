@@ -2,8 +2,10 @@
 __pycache__/
 *.py[cod]
 
-# Personal diagnostic output
+# Private diagnostic reports
 reports/*.txt
+reports/*.md
+reports/*.json
 !reports/.gitkeep
 
 # Editor settings
