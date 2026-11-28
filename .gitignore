@@ -1,0 +1,10 @@
+# Python files
+__pycache__/
+*.py[cod]
+
+# Personal diagnostic output
+reports/*.txt
+!reports/.gitkeep
+
+# Editor settings
+.vscode/
