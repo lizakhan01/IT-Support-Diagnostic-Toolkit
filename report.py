@@ -1,5 +1,6 @@
-"""Create text reports from collected diagnostic results."""
+"""Generate Markdown and JSON diagnostic reports."""
 
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -7,28 +8,56 @@ from pathlib import Path
 REPORTS_DIRECTORY = Path(__file__).parent / "reports"
 
 
-def generate_report(results):
-    """Save diagnostic results in a timestamped UTF-8 text file."""
+def _write_markdown_section(report_file, title, value, heading_level=2):
+    """Write nested dictionaries in readable Markdown."""
+    report_file.write(f"{'#' * heading_level} {title}\n\n")
+
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if isinstance(item, dict):
+                _write_markdown_section(
+                    report_file,
+                    key,
+                    item,
+                    heading_level + 1,
+                )
+            else:
+                report_file.write(f"- **{key}:** {item}\n")
+
+        report_file.write("\n")
+    else:
+        report_file.write(f"{value}\n\n")
+
+
+def generate_reports(results):
+    """Save both a Markdown report and a JSON report."""
     REPORTS_DIRECTORY.mkdir(exist_ok=True)
 
-    filename = datetime.now().strftime("IT_Report_%Y%m%d_%H%M%S.txt")
-    filepath = REPORTS_DIRECTORY / filename
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    markdown_path = REPORTS_DIRECTORY / f"IT_Report_{timestamp}.md"
+    json_path = REPORTS_DIRECTORY / f"IT_Report_{timestamp}.json"
 
-    with filepath.open("w", encoding="utf-8") as report_file:
-        report_file.write("=" * 50 + "\n")
-        report_file.write("IT SUPPORT DIAGNOSTIC REPORT\n")
-        report_file.write("=" * 50 + "\n\n")
+    with markdown_path.open("w", encoding="utf-8") as report_file:
+        report_file.write("# IT Support Diagnostic Report\n\n")
+        report_file.write(
+            f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+        )
 
         for category, result in results.items():
-            report_file.write(f"{category}\n")
-            report_file.write("-" * 40 + "\n")
+            _write_markdown_section(report_file, category, result)
 
-            if isinstance(result, dict):
-                for key, value in result.items():
-                    report_file.write(f"{key}: {value}\n")
-            else:
-                report_file.write(f"{result}\n")
+    with json_path.open("w", encoding="utf-8") as report_file:
+        json.dump(results, report_file, indent=2, ensure_ascii=False)
 
-            report_file.write("\n")
+    return markdown_path, json_path
 
-    return filepath
+
+def list_report_history():
+    """Return names of reports from previous sessions."""
+    if not REPORTS_DIRECTORY.exists():
+        return []
+
+    return sorted(
+        (path.name for path in REPORTS_DIRECTORY.glob("IT_Report_*")),
+        reverse=True,
+    )
